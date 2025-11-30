@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Вход - CyberSec Academy{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-logo">🛡️</div>
+            <h1>Вход в аккаунт</h1>
+            <p>Продолжите обучение кибербезопасности</p>
+        </div>
+
+        <form class="auth-form" id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required placeholder="your@email.com">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" required placeholder="Введите пароль">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+                <span class="btn-text">Войти</span>
+                <span class="btn-loader" style="display: none;">⏳</span>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Нет аккаунта? <a href="/register">Зарегистрироваться</a></p>
+        </div>
+    </div>
+
+    <div class="auth-features">
+        <h2>Преимущества платформы</h2>
+        <ul class="features-list">
+            <li>✅ Интерактивные курсы по кибербезопасности</li>
+            <li>✅ Система очков и достижений</li>
+            <li>✅ Практические CTF-задания</li>
+            <li>✅ Сертификаты по завершении курсов</li>
+            <li>✅ Соревнования и рейтинги</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const btn = e.target.querySelector('button');
+    const btnText = btn.querySelector('.btn-text');
+    const btnLoader = btn.querySelector('.btn-loader');
+
+    btn.disabled = true;
+    btnText.style.display = 'none';
+    btnLoader.style.display = 'inline';
+
+    try {
+        const response = await fetch('/api/users/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            localStorage.setItem('token', data.access_token);
+            localStorage.setItem('user', JSON.stringify(data.user));
+            showToast('Добро пожаловать!', 'success');
+            setTimeout(() => {
+                window.location.href = '/dashboard';
+            }, 500);
+        } else {
+            showToast(data.detail || 'Ошибка входа', 'error');
+        }
+    } catch (error) {
+        showToast('Ошибка соединения', 'error');
+    } finally {
+        btn.disabled = false;
+        btnText.style.display = 'inline';
+        btnLoader.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

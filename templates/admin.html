@@ -1,0 +1,1203 @@
+{% extends "base.html" %}
+
+{% block title %}Админ-панель - CyberSec Academy{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <div class="admin-header">
+        <h1>Панель администратора</h1>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-icon">👥</span>
+            <span class="stat-value" id="statUsers">-</span>
+            <span class="stat-label">Пользователей</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">📚</span>
+            <span class="stat-value" id="statCourses">-</span>
+            <span class="stat-label">Курсов</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">📝</span>
+            <span class="stat-value" id="statEnrollments">-</span>
+            <span class="stat-label">Записей</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">✅</span>
+            <span class="stat-value" id="statPassRate">-</span>
+            <span class="stat-label">Успешность</span>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs">
+        <button class="tab-btn active" onclick="showTab('courses')">Курсы</button>
+        <button class="tab-btn" onclick="showTab('users')">Пользователи</button>
+        <button class="tab-btn" onclick="showTab('create')">Создать курс</button>
+        <button class="tab-btn" id="editTabBtn" onclick="showTab('edit')" style="display:none">Редактировать курс</button>
+    </div>
+
+    <!-- Courses Tab -->
+    <div class="tab-content active" id="tab-courses">
+        <div id="coursesTable"><p>Загрузка...</p></div>
+    </div>
+
+    <!-- Users Tab -->
+    <div class="tab-content" id="tab-users">
+        <div id="usersTable"><p>Загрузка...</p></div>
+    </div>
+
+    <!-- Create Course Tab -->
+    <div class="tab-content" id="tab-create">
+        <form id="createCourseForm" onsubmit="createCourse(event)">
+            <div class="form-section">
+                <h3>Информация о курсе</h3>
+                <div class="form-group">
+                    <label>Название курса</label>
+                    <input type="text" id="courseTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Описание</label>
+                    <textarea id="courseDescription" rows="3"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Сложность</label>
+                        <select id="courseDifficulty">
+                            <option value="beginner">Начальный</option>
+                            <option value="intermediate">Средний</option>
+                            <option value="advanced">Продвинутый</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Категория</label>
+                        <select id="courseCategory">
+                            <option value="network">Сети</option>
+                            <option value="web">Web</option>
+                            <option value="crypto">Криптография</option>
+                            <option value="forensics">Форензика</option>
+                            <option value="malware">Малварь</option>
+                            <option value="social">Соц. инженерия</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>XP за курс</label>
+                        <input type="number" id="courseXP" value="100" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Часы</label>
+                        <input type="number" id="courseDuration" value="2" min="1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Модули и уроки</h3>
+                <div id="modulesContainer"></div>
+                <button type="button" class="btn btn-secondary" onclick="addModule()">+ Добавить модуль</button>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Создать курс</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Edit Course Tab -->
+    <div class="tab-content" id="tab-edit">
+        <form id="editCourseForm" onsubmit="saveCourseChanges(event)">
+            <div class="form-section">
+                <h3>Редактирование курса</h3>
+                <div class="form-group">
+                    <label>Название курса</label>
+                    <input type="text" id="editCourseTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Описание</label>
+                    <textarea id="editCourseDescription" rows="3"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Сложность</label>
+                        <select id="editCourseDifficulty">
+                            <option value="beginner">Начальный</option>
+                            <option value="intermediate">Средний</option>
+                            <option value="advanced">Продвинутый</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Категория</label>
+                        <select id="editCourseCategory">
+                            <option value="network">Сети</option>
+                            <option value="web">Web</option>
+                            <option value="crypto">Криптография</option>
+                            <option value="forensics">Форензика</option>
+                            <option value="malware">Малварь</option>
+                            <option value="social">Соц. инженерия</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>XP за курс</label>
+                        <input type="number" id="editCourseXP" value="100" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Часы</label>
+                        <input type="number" id="editCourseDuration" value="2" min="1">
+                    </div>
+                </div>
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="editCoursePublished">
+                        <span>Опубликован</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Модули и уроки</h3>
+                <div id="editModulesContainer"></div>
+                <button type="button" class="btn btn-secondary" onclick="addEditModule()">+ Добавить модуль</button>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                <button type="button" class="btn btn-secondary" onclick="cancelEdit()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">Редактирование</h2>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let moduleCount = 0;
+let lessonCount = 0;
+let questionCount = 0;
+let quizData = {};
+let editingCourseId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (user.role !== 'admin') {
+        showToast('Доступ запрещён', 'error');
+        setTimeout(() => window.location.href = '/', 1500);
+        return;
+    }
+    loadStats();
+    loadCourses();
+    loadUsers();
+    addModule();
+});
+
+async function loadStats() {
+    try {
+        const response = await fetchWithAuth('/api/admin/stats');
+        if (response.ok) {
+            const stats = await response.json();
+            document.getElementById('statUsers').textContent = stats.total_users;
+            document.getElementById('statCourses').textContent = stats.total_courses;
+            document.getElementById('statEnrollments').textContent = stats.total_enrollments;
+            document.getElementById('statPassRate').textContent = stats.pass_rate + '%';
+        }
+    } catch (error) {}
+}
+
+async function loadCourses() {
+    try {
+        const response = await fetchWithAuth('/api/admin/courses');
+        if (response.ok) {
+            const courses = await response.json();
+            document.getElementById('coursesTable').innerHTML = courses.length === 0 ? '<p>Нет курсов</p>' : `
+                <table class="data-table">
+                    <thead><tr><th>Название</th><th>Категория</th><th>Сложность</th><th>XP</th><th>Статус</th><th>Действия</th></tr></thead>
+                    <tbody>
+                        ${courses.map(c => `<tr>
+                            <td>${c.title}</td>
+                            <td>${c.category}</td>
+                            <td>${c.difficulty}</td>
+                            <td>${c.xp_reward}</td>
+                            <td>${c.is_published ? 'Опубликован' : 'Черновик'}</td>
+                            <td>
+                                <button onclick="editCourse(${c.id})">Редактировать</button>
+                                <button onclick="deleteCourse(${c.id})">Удалить</button>
+                            </td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+    } catch (error) {}
+}
+
+async function loadUsers() {
+    try {
+        const response = await fetchWithAuth('/api/admin/users');
+        if (response.ok) {
+            const users = await response.json();
+            document.getElementById('usersTable').innerHTML = `
+                <table class="data-table">
+                    <thead><tr><th>Имя</th><th>Email</th><th>Роль</th><th>XP</th><th>Уровень</th></tr></thead>
+                    <tbody>
+                        ${users.map(u => `<tr>
+                            <td>${u.username}</td>
+                            <td>${u.email}</td>
+                            <td>
+                                <select onchange="changeRole(${u.id}, this.value)" ${u.role === 'admin' ? 'disabled' : ''}>
+                                    <option value="student" ${u.role === 'student' ? 'selected' : ''}>Студент</option>
+                                    <option value="instructor" ${u.role === 'instructor' ? 'selected' : ''}>Инструктор</option>
+                                    <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Админ</option>
+                                </select>
+                            </td>
+                            <td>${u.xp_points}</td>
+                            <td>${u.level}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+    } catch (error) {}
+}
+
+function showTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    document.querySelector(`[onclick="showTab('${tabName}')"]`).classList.add('active');
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+
+    // Show/hide edit tab button
+    const editTabBtn = document.getElementById('editTabBtn');
+    if (tabName === 'edit') {
+        editTabBtn.style.display = 'inline-block';
+    } else if (tabName !== 'edit' && !editingCourseId) {
+        editTabBtn.style.display = 'none';
+    }
+}
+
+function addModule() {
+    moduleCount++;
+    const container = document.getElementById('modulesContainer');
+    container.insertAdjacentHTML('beforeend', `
+        <div class="module-block" id="module-${moduleCount}">
+            <div class="module-header">
+                <input type="text" class="module-title" placeholder="Название модуля">
+                <button type="button" onclick="removeModule(${moduleCount})">Удалить</button>
+            </div>
+            <div class="lessons-container" id="lessons-${moduleCount}"></div>
+            <button type="button" class="btn-small" onclick="addLesson(${moduleCount})">+ Урок</button>
+        </div>
+    `);
+    addLesson(moduleCount);
+}
+
+function removeModule(id) {
+    if (document.querySelectorAll('.module-block').length > 1) {
+        document.getElementById(`module-${id}`).remove();
+    }
+}
+
+function addLesson(moduleId) {
+    lessonCount++;
+    const container = document.getElementById(`lessons-${moduleId}`);
+    quizData[lessonCount] = null;
+    container.insertAdjacentHTML('beforeend', `
+        <div class="lesson-block" id="lesson-${lessonCount}" data-id="${lessonCount}">
+            <div class="lesson-header">
+                <input type="text" class="lesson-title" placeholder="Название урока">
+                <input type="number" class="lesson-xp" value="10" min="0" style="width:60px"> XP
+                <button type="button" onclick="editContent(${lessonCount})">Контент</button>
+                <button type="button" class="quiz-btn" id="quiz-btn-${lessonCount}" onclick="editQuiz(${lessonCount})">Тест</button>
+                <button type="button" onclick="removeLesson(${lessonCount})">X</button>
+            </div>
+        </div>
+    `);
+}
+
+function removeLesson(id) {
+    document.getElementById(`lesson-${id}`).remove();
+    delete quizData[id];
+}
+
+function editContent(lessonId) {
+    const lesson = document.getElementById(`lesson-${lessonId}`);
+    const content = lesson.dataset.content || '';
+    document.getElementById('modalTitle').textContent = 'Содержимое урока';
+    document.getElementById('modalBody').innerHTML = `
+        <div class="content-editor-toolbar">
+            <button type="button" onclick="formatText('bold')" title="Жирный"><b>Ж</b></button>
+            <button type="button" onclick="formatText('italic')" title="Курсив"><i>К</i></button>
+            <button type="button" onclick="formatText('underline')" title="Подчёркнутый"><u>П</u></button>
+            <span class="toolbar-separator"></span>
+            <button type="button" onclick="formatText('h2')" title="Заголовок">H</button>
+            <button type="button" onclick="formatText('ul')" title="Список">•</button>
+            <button type="button" onclick="formatText('ol')" title="Нумерованный список">1.</button>
+            <span class="toolbar-separator"></span>
+            <button type="button" onclick="formatText('link')" title="Ссылка">🔗</button>
+            <button type="button" onclick="formatText('code')" title="Код">&lt;/&gt;</button>
+        </div>
+        <div id="contentEditorVisual" class="visual-editor" contenteditable="true">${content}</div>
+        <div style="margin-top:1rem">
+            <button class="btn btn-primary" onclick="saveContent(${lessonId})">Сохранить</button>
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+        </div>
+    `;
+    document.getElementById('modal').classList.add('active');
+}
+
+function formatText(format) {
+    const editor = document.getElementById('contentEditorVisual');
+    editor.focus();
+
+    switch(format) {
+        case 'bold':
+            document.execCommand('bold', false, null);
+            break;
+        case 'italic':
+            document.execCommand('italic', false, null);
+            break;
+        case 'underline':
+            document.execCommand('underline', false, null);
+            break;
+        case 'h2':
+            document.execCommand('formatBlock', false, 'h2');
+            break;
+        case 'ul':
+            document.execCommand('insertUnorderedList', false, null);
+            break;
+        case 'ol':
+            document.execCommand('insertOrderedList', false, null);
+            break;
+        case 'link':
+            const url = prompt('Введите URL:');
+            if (url) document.execCommand('createLink', false, url);
+            break;
+        case 'code':
+            document.execCommand('formatBlock', false, 'pre');
+            break;
+    }
+}
+
+function saveContent(lessonId) {
+    const content = document.getElementById('contentEditorVisual').innerHTML;
+    document.getElementById(`lesson-${lessonId}`).dataset.content = content;
+    closeModal();
+    showToast('Сохранено', 'success');
+}
+
+function editQuiz(lessonId) {
+    const quiz = quizData[lessonId] || { xp: 50, passing: 60, questions: [] };
+    let questionsHtml = '';
+
+    quiz.questions.forEach((q, i) => {
+        questionsHtml += generateQuestionHtml(i + 1, q);
+    });
+
+    document.getElementById('modalTitle').textContent = 'Редактор теста';
+    document.getElementById('modalBody').innerHTML = `
+        <div class="quiz-editor">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>XP за тест</label>
+                    <input type="number" id="quizXP" value="${quiz.xp}" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Проходной балл (%)</label>
+                    <input type="number" id="quizPassing" value="${quiz.passing}" min="0" max="100">
+                </div>
+            </div>
+            <h4>Вопросы</h4>
+            <div id="questionsContainer">${questionsHtml}</div>
+            <button type="button" class="btn btn-secondary" onclick="addQuestion()">+ Вопрос</button>
+            <hr>
+            <button class="btn btn-primary" onclick="saveQuiz(${lessonId})">Сохранить тест</button>
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button class="btn" style="background:#dc2626;color:white" onclick="deleteQuiz(${lessonId})">Удалить тест</button>
+        </div>
+    `;
+    document.getElementById('modal').classList.add('active');
+}
+
+function generateQuestionHtml(num, data = null) {
+    questionCount++;
+    const q = data || { text: '', explanation: '', answers: [{text:'',correct:true},{text:'',correct:false},{text:'',correct:false},{text:'',correct:false}] };
+    return `
+        <div class="question-block" id="question-${questionCount}">
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+                <strong>Вопрос ${num}</strong>
+                <button type="button" onclick="this.parentElement.parentElement.remove()">Удалить</button>
+            </div>
+            <input type="text" class="q-text" placeholder="Текст вопроса" value="${q.text}" style="width:100%;margin-bottom:0.5rem">
+            <input type="text" class="q-explanation" placeholder="Пояснение" value="${q.explanation || ''}" style="width:100%;margin-bottom:0.5rem">
+            <div class="answers">
+                ${q.answers.map((a, i) => `
+                    <div class="answer-row">
+                        <input type="radio" name="correct-${questionCount}" ${a.is_correct || a.correct ? 'checked' : ''}>
+                        <input type="text" class="a-text" placeholder="Ответ ${i+1}" value="${a.text}">
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function addQuestion() {
+    const container = document.getElementById('questionsContainer');
+    const num = container.querySelectorAll('.question-block').length + 1;
+    container.insertAdjacentHTML('beforeend', generateQuestionHtml(num));
+}
+
+function saveQuiz(lessonId) {
+    const questions = [];
+    document.querySelectorAll('#questionsContainer .question-block').forEach(qEl => {
+        const text = qEl.querySelector('.q-text').value.trim();
+        const explanation = qEl.querySelector('.q-explanation').value.trim();
+        const answers = [];
+        qEl.querySelectorAll('.answer-row').forEach(aEl => {
+            const aText = aEl.querySelector('.a-text').value.trim();
+            const isCorrect = aEl.querySelector('input[type="radio"]').checked;
+            if (aText) answers.push({ text: aText, is_correct: isCorrect });
+        });
+        if (text && answers.length >= 2) {
+            questions.push({ text, explanation, answers });
+        }
+    });
+
+    if (questions.length > 0) {
+        quizData[lessonId] = {
+            xp: parseInt(document.getElementById('quizXP').value) || 50,
+            passing: parseInt(document.getElementById('quizPassing').value) || 60,
+            questions
+        };
+        document.getElementById(`quiz-btn-${lessonId}`).style.background = '#10b981';
+        document.getElementById(`quiz-btn-${lessonId}`).textContent = `Тест (${questions.length})`;
+    } else {
+        quizData[lessonId] = null;
+        document.getElementById(`quiz-btn-${lessonId}`).style.background = '';
+        document.getElementById(`quiz-btn-${lessonId}`).textContent = 'Тест';
+    }
+    closeModal();
+    showToast('Тест сохранён', 'success');
+}
+
+function deleteQuiz(lessonId) {
+    quizData[lessonId] = null;
+    document.getElementById(`quiz-btn-${lessonId}`).style.background = '';
+    document.getElementById(`quiz-btn-${lessonId}`).textContent = 'Тест';
+    closeModal();
+    showToast('Тест удалён', 'success');
+}
+
+function closeModal() {
+    document.getElementById('modal').classList.remove('active');
+}
+
+async function createCourse(event) {
+    event.preventDefault();
+
+    const courseData = {
+        title: document.getElementById('courseTitle').value,
+        description: document.getElementById('courseDescription').value,
+        difficulty: document.getElementById('courseDifficulty').value,
+        category: document.getElementById('courseCategory').value,
+        xp_reward: parseInt(document.getElementById('courseXP').value),
+        duration_hours: parseInt(document.getElementById('courseDuration').value),
+        modules: []
+    };
+
+    document.querySelectorAll('.module-block').forEach(moduleEl => {
+        const moduleData = {
+            title: moduleEl.querySelector('.module-title').value,
+            description: '',
+            lessons: []
+        };
+
+        moduleEl.querySelectorAll('.lesson-block').forEach(lessonEl => {
+            const lessonId = lessonEl.dataset.id;
+            const lessonData = {
+                title: lessonEl.querySelector('.lesson-title').value,
+                content: lessonEl.dataset.content || '',
+                lesson_type: 'text',
+                xp_reward: parseInt(lessonEl.querySelector('.lesson-xp').value) || 10,
+                quiz: null
+            };
+
+            if (quizData[lessonId] && quizData[lessonId].questions.length > 0) {
+                lessonData.quiz = {
+                    title: `Тест: ${lessonData.title}`,
+                    description: '',
+                    time_limit_minutes: 5,
+                    passing_score: quizData[lessonId].passing,
+                    xp_reward: quizData[lessonId].xp,
+                    questions: quizData[lessonId].questions.map(q => ({
+                        text: q.text,
+                        question_type: 'single',
+                        points: 10,
+                        explanation: q.explanation,
+                        answers: q.answers
+                    }))
+                };
+            }
+
+            moduleData.lessons.push(lessonData);
+        });
+
+        if (moduleData.lessons.length > 0) {
+            courseData.modules.push(moduleData);
+        }
+    });
+
+    try {
+        const response = await fetchWithAuth('/api/admin/courses', {
+            method: 'POST',
+            body: JSON.stringify(courseData)
+        });
+
+        if (response.ok) {
+            showToast('Курс создан!', 'success');
+            document.getElementById('createCourseForm').reset();
+            document.getElementById('modulesContainer').innerHTML = '';
+            moduleCount = 0;
+            lessonCount = 0;
+            quizData = {};
+            addModule();
+            loadCourses();
+            loadStats();
+            showTab('courses');
+        } else {
+            const error = await response.json();
+            showToast(error.detail || 'Ошибка', 'error');
+        }
+    } catch (error) {
+        showToast('Ошибка соединения', 'error');
+    }
+}
+
+let editModuleCount = 0;
+let editLessonCount = 0;
+let editQuizData = {};
+
+async function editCourse(courseId) {
+    try {
+        const response = await fetchWithAuth(`/api/admin/courses/${courseId}`);
+        if (response.ok) {
+            const course = await response.json();
+            editingCourseId = courseId;
+            editModuleCount = 0;
+            editLessonCount = 0;
+            editQuizData = {};
+
+            // Switch to edit tab
+            showTab('edit');
+
+            // Fill course info
+            document.getElementById('editCourseTitle').value = course.title;
+            document.getElementById('editCourseDescription').value = course.description || '';
+            document.getElementById('editCourseDifficulty').value = course.difficulty;
+            document.getElementById('editCourseCategory').value = course.category;
+            document.getElementById('editCourseXP').value = course.xp_reward;
+            document.getElementById('editCourseDuration').value = course.duration_hours;
+            document.getElementById('editCoursePublished').checked = course.is_published;
+
+            // Clear and fill modules
+            const container = document.getElementById('editModulesContainer');
+            container.innerHTML = '';
+
+            course.modules.forEach(mod => {
+                addEditModule(mod);
+            });
+
+            if (course.modules.length === 0) {
+                addEditModule();
+            }
+        }
+    } catch (error) {
+        showToast('Ошибка загрузки курса', 'error');
+    }
+}
+
+function addEditModule(moduleData = null) {
+    editModuleCount++;
+    const container = document.getElementById('editModulesContainer');
+    const modId = editModuleCount;
+
+    container.insertAdjacentHTML('beforeend', `
+        <div class="module-block" id="edit-module-${modId}" data-module-id="${moduleData?.id || ''}">
+            <div class="module-header">
+                <input type="text" class="module-title" placeholder="Название модуля" value="${moduleData?.title || ''}">
+                <button type="button" onclick="removeEditModule(${modId})">Удалить</button>
+            </div>
+            <div class="lessons-container" id="edit-lessons-${modId}"></div>
+            <button type="button" class="btn-small" onclick="addEditLesson(${modId})">+ Урок</button>
+        </div>
+    `);
+
+    if (moduleData && moduleData.lessons) {
+        moduleData.lessons.forEach(les => addEditLesson(modId, les));
+    } else {
+        addEditLesson(modId);
+    }
+}
+
+function removeEditModule(id) {
+    if (document.querySelectorAll('#editModulesContainer .module-block').length > 1) {
+        document.getElementById(`edit-module-${id}`).remove();
+    }
+}
+
+function addEditLesson(moduleId, lessonData = null) {
+    editLessonCount++;
+    const lesId = editLessonCount;
+    const container = document.getElementById(`edit-lessons-${moduleId}`);
+
+    // Store quiz data if exists
+    if (lessonData?.quiz) {
+        editQuizData[lesId] = {
+            xp: lessonData.quiz.xp_reward,
+            passing: lessonData.quiz.passing_score,
+            questions: lessonData.quiz.questions.map(q => ({
+                text: q.text,
+                explanation: q.explanation || '',
+                answers: q.answers.map(a => ({ text: a.text, is_correct: a.is_correct }))
+            }))
+        };
+    } else {
+        editQuizData[lesId] = null;
+    }
+
+    const hasQuiz = editQuizData[lesId] && editQuizData[lesId].questions?.length > 0;
+
+    container.insertAdjacentHTML('beforeend', `
+        <div class="lesson-block" id="edit-lesson-${lesId}" data-id="${lesId}" data-lesson-id="${lessonData?.id || ''}" data-content="${escapeHtml(lessonData?.content || '')}">
+            <div class="lesson-header">
+                <input type="text" class="lesson-title" placeholder="Название урока" value="${lessonData?.title || ''}">
+                <input type="number" class="lesson-xp" value="${lessonData?.xp_reward || 10}" min="0" style="width:60px"> XP
+                <button type="button" onclick="editEditContent(${lesId})">Контент</button>
+                <button type="button" class="quiz-btn" id="edit-quiz-btn-${lesId}" onclick="editEditQuiz(${lesId})" style="${hasQuiz ? 'background:#10b981' : ''}">${hasQuiz ? 'Тест (' + editQuizData[lesId].questions.length + ')' : 'Тест'}</button>
+                <button type="button" onclick="removeEditLesson(${lesId})">X</button>
+            </div>
+        </div>
+    `);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function removeEditLesson(id) {
+    document.getElementById(`edit-lesson-${id}`).remove();
+    delete editQuizData[id];
+}
+
+function editEditContent(lessonId) {
+    const lesson = document.getElementById(`edit-lesson-${lessonId}`);
+    const content = lesson.dataset.content || '';
+    document.getElementById('modalTitle').textContent = 'Содержимое урока';
+    document.getElementById('modalBody').innerHTML = `
+        <div class="content-editor-toolbar">
+            <button type="button" onclick="formatEditText('bold')" title="Жирный"><b>Ж</b></button>
+            <button type="button" onclick="formatEditText('italic')" title="Курсив"><i>К</i></button>
+            <button type="button" onclick="formatEditText('underline')" title="Подчёркнутый"><u>П</u></button>
+            <span class="toolbar-separator"></span>
+            <button type="button" onclick="formatEditText('h2')" title="Заголовок">H</button>
+            <button type="button" onclick="formatEditText('ul')" title="Список">•</button>
+            <button type="button" onclick="formatEditText('ol')" title="Нумерованный список">1.</button>
+        </div>
+        <div id="editContentEditorVisual" class="visual-editor" contenteditable="true">${content}</div>
+        <div style="margin-top:1rem">
+            <button class="btn btn-primary" onclick="saveEditContent(${lessonId})">Сохранить</button>
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+        </div>
+    `;
+    document.getElementById('modal').classList.add('active');
+}
+
+function formatEditText(format) {
+    const editor = document.getElementById('editContentEditorVisual');
+    editor.focus();
+    switch(format) {
+        case 'bold': document.execCommand('bold', false, null); break;
+        case 'italic': document.execCommand('italic', false, null); break;
+        case 'underline': document.execCommand('underline', false, null); break;
+        case 'h2': document.execCommand('formatBlock', false, 'h2'); break;
+        case 'ul': document.execCommand('insertUnorderedList', false, null); break;
+        case 'ol': document.execCommand('insertOrderedList', false, null); break;
+    }
+}
+
+function saveEditContent(lessonId) {
+    const content = document.getElementById('editContentEditorVisual').innerHTML;
+    document.getElementById(`edit-lesson-${lessonId}`).dataset.content = content;
+    closeModal();
+    showToast('Сохранено', 'success');
+}
+
+function editEditQuiz(lessonId) {
+    const quiz = editQuizData[lessonId] || { xp: 50, passing: 60, questions: [] };
+    let questionsHtml = '';
+
+    quiz.questions.forEach((q, i) => {
+        questionsHtml += generateEditQuestionHtml(i + 1, q);
+    });
+
+    document.getElementById('modalTitle').textContent = 'Редактор теста';
+    document.getElementById('modalBody').innerHTML = `
+        <div class="quiz-editor">
+            <div class="form-row" style="grid-template-columns: 1fr 1fr;">
+                <div class="form-group">
+                    <label>XP за тест</label>
+                    <input type="number" id="editQuizXP" value="${quiz.xp}" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Проходной балл (%)</label>
+                    <input type="number" id="editQuizPassing" value="${quiz.passing}" min="0" max="100">
+                </div>
+            </div>
+            <h4>Вопросы</h4>
+            <div id="editQuestionsContainer">${questionsHtml}</div>
+            <button type="button" class="btn btn-secondary" onclick="addEditQuestion()">+ Вопрос</button>
+            <hr>
+            <button class="btn btn-primary" onclick="saveEditQuiz(${lessonId})">Сохранить тест</button>
+            <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+        </div>
+    `;
+    document.getElementById('modal').classList.add('active');
+}
+
+let editQuestionCount = 0;
+function generateEditQuestionHtml(num, data = null) {
+    editQuestionCount++;
+    const q = data || { text: '', explanation: '', answers: [{text:'',is_correct:true},{text:'',is_correct:false},{text:'',is_correct:false},{text:'',is_correct:false}] };
+    return `
+        <div class="question-block" id="edit-question-${editQuestionCount}">
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+                <strong>Вопрос ${num}</strong>
+                <button type="button" onclick="this.parentElement.parentElement.remove()">Удалить</button>
+            </div>
+            <input type="text" class="q-text" placeholder="Текст вопроса" value="${q.text}" style="width:100%;margin-bottom:0.5rem">
+            <input type="text" class="q-explanation" placeholder="Пояснение" value="${q.explanation || ''}" style="width:100%;margin-bottom:0.5rem">
+            <div class="answers">
+                ${q.answers.map((a, i) => `
+                    <div class="answer-row">
+                        <input type="radio" name="edit-correct-${editQuestionCount}" ${a.is_correct ? 'checked' : ''}>
+                        <input type="text" class="a-text" placeholder="Ответ ${i+1}" value="${a.text}">
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function addEditQuestion() {
+    const container = document.getElementById('editQuestionsContainer');
+    const num = container.querySelectorAll('.question-block').length + 1;
+    container.insertAdjacentHTML('beforeend', generateEditQuestionHtml(num));
+}
+
+function saveEditQuiz(lessonId) {
+    const questions = [];
+    document.querySelectorAll('#editQuestionsContainer .question-block').forEach(qEl => {
+        const text = qEl.querySelector('.q-text').value.trim();
+        const explanation = qEl.querySelector('.q-explanation').value.trim();
+        const answers = [];
+        qEl.querySelectorAll('.answer-row').forEach(aEl => {
+            const aText = aEl.querySelector('.a-text').value.trim();
+            const isCorrect = aEl.querySelector('input[type="radio"]').checked;
+            if (aText) answers.push({ text: aText, is_correct: isCorrect });
+        });
+        if (text && answers.length >= 2) {
+            questions.push({ text, explanation, answers });
+        }
+    });
+
+    if (questions.length > 0) {
+        editQuizData[lessonId] = {
+            xp: parseInt(document.getElementById('editQuizXP').value) || 50,
+            passing: parseInt(document.getElementById('editQuizPassing').value) || 60,
+            questions
+        };
+        document.getElementById(`edit-quiz-btn-${lessonId}`).style.background = '#10b981';
+        document.getElementById(`edit-quiz-btn-${lessonId}`).textContent = `Тест (${questions.length})`;
+    } else {
+        editQuizData[lessonId] = null;
+        document.getElementById(`edit-quiz-btn-${lessonId}`).style.background = '';
+        document.getElementById(`edit-quiz-btn-${lessonId}`).textContent = 'Тест';
+    }
+    closeModal();
+    showToast('Тест сохранён', 'success');
+}
+
+async function saveCourseChanges(event) {
+    event.preventDefault();
+
+    const courseData = {
+        title: document.getElementById('editCourseTitle').value,
+        description: document.getElementById('editCourseDescription').value,
+        difficulty: document.getElementById('editCourseDifficulty').value,
+        category: document.getElementById('editCourseCategory').value,
+        xp_reward: parseInt(document.getElementById('editCourseXP').value),
+        duration_hours: parseInt(document.getElementById('editCourseDuration').value),
+        is_published: document.getElementById('editCoursePublished').checked,
+        modules: []
+    };
+
+    document.querySelectorAll('#editModulesContainer .module-block').forEach(moduleEl => {
+        const moduleData = {
+            title: moduleEl.querySelector('.module-title').value,
+            description: '',
+            lessons: []
+        };
+
+        moduleEl.querySelectorAll('.lesson-block').forEach(lessonEl => {
+            const lessonId = lessonEl.dataset.id;
+            const lessonData = {
+                title: lessonEl.querySelector('.lesson-title').value,
+                content: lessonEl.dataset.content || '',
+                lesson_type: 'text',
+                xp_reward: parseInt(lessonEl.querySelector('.lesson-xp').value) || 10,
+                quiz: null
+            };
+
+            if (editQuizData[lessonId] && editQuizData[lessonId].questions.length > 0) {
+                lessonData.quiz = {
+                    title: `Тест: ${lessonData.title}`,
+                    description: '',
+                    time_limit_minutes: 5,
+                    passing_score: editQuizData[lessonId].passing,
+                    xp_reward: editQuizData[lessonId].xp,
+                    questions: editQuizData[lessonId].questions.map(q => ({
+                        text: q.text,
+                        question_type: 'single',
+                        points: 10,
+                        explanation: q.explanation,
+                        answers: q.answers
+                    }))
+                };
+            }
+
+            moduleData.lessons.push(lessonData);
+        });
+
+        if (moduleData.lessons.length > 0) {
+            courseData.modules.push(moduleData);
+        }
+    });
+
+    try {
+        // Delete old course and create new one with same content
+        await fetchWithAuth(`/api/admin/courses/${editingCourseId}`, { method: 'DELETE' });
+
+        const response = await fetchWithAuth('/api/admin/courses', {
+            method: 'POST',
+            body: JSON.stringify(courseData)
+        });
+
+        if (response.ok) {
+            showToast('Курс сохранён!', 'success');
+            editingCourseId = null;
+            loadCourses();
+            loadStats();
+            showTab('courses');
+        } else {
+            const error = await response.json();
+            showToast(error.detail || 'Ошибка сохранения', 'error');
+        }
+    } catch (error) {
+        showToast('Ошибка соединения', 'error');
+    }
+}
+
+function cancelEdit() {
+    editingCourseId = null;
+    showTab('courses');
+}
+
+async function updateCourse(event, courseId) {
+    event.preventDefault();
+    const data = {
+        title: document.getElementById('editTitle').value,
+        description: document.getElementById('editDescription').value,
+        difficulty: document.getElementById('editDifficulty').value,
+        category: document.getElementById('editCategory').value,
+        xp_reward: parseInt(document.getElementById('editXP').value),
+        duration_hours: parseInt(document.getElementById('editDuration').value),
+        is_published: document.getElementById('editPublished').checked
+    };
+
+    try {
+        const response = await fetchWithAuth(`/api/admin/courses/${courseId}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+        if (response.ok) {
+            showToast('Курс обновлён', 'success');
+            closeModal();
+            loadCourses();
+        } else {
+            showToast('Ошибка', 'error');
+        }
+    } catch (error) {
+        showToast('Ошибка соединения', 'error');
+    }
+}
+
+async function deleteCourse(courseId) {
+    if (!confirm('Удалить курс?')) return;
+    try {
+        const response = await fetchWithAuth(`/api/admin/courses/${courseId}`, { method: 'DELETE' });
+        if (response.ok) {
+            showToast('Курс удалён', 'success');
+            loadCourses();
+            loadStats();
+        }
+    } catch (error) {
+        showToast('Ошибка', 'error');
+    }
+}
+
+async function changeRole(userId, newRole) {
+    try {
+        const response = await fetchWithAuth(`/api/admin/users/${userId}/role?role=${newRole}`, { method: 'PUT' });
+        if (response.ok) {
+            showToast('Роль изменена', 'success');
+        } else {
+            showToast('Ошибка', 'error');
+            loadUsers();
+        }
+    } catch (error) {
+        showToast('Ошибка', 'error');
+    }
+}
+</script>
+
+<style>
+.admin-page { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+.admin-header h1 { margin-bottom: 1.5rem; color: var(--text-primary); }
+
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.stat-card { background: var(--bg-card); border-radius: 12px; padding: 1.25rem; text-align: center; border: 1px solid var(--border-color); }
+.stat-icon { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+.stat-value { font-size: 1.75rem; font-weight: 700; color: var(--primary); display: block; }
+.stat-label { font-size: 0.9rem; color: var(--text-secondary); }
+
+.admin-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab-btn { padding: 0.75rem 1.5rem; border: none; background: var(--bg-card); color: var(--text-primary); cursor: pointer; border-radius: 8px; font-size: 1rem; font-weight: 500; transition: var(--transition); }
+.tab-btn:hover { background: var(--bg-card-hover); }
+.tab-btn.active { background: var(--primary); color: white; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.data-table { width: 100%; border-collapse: collapse; background: var(--bg-card); border-radius: 12px; overflow: hidden; }
+.data-table th, .data-table td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
+.data-table th { background: var(--bg-card-hover); font-weight: 600; color: var(--text-secondary); text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; }
+.data-table tr:hover { background: var(--bg-card-hover); }
+.data-table button { padding: 0.5rem 0.75rem; margin-right: 0.5rem; cursor: pointer; border: none; border-radius: 6px; background: var(--primary); color: white; font-size: 0.85rem; transition: var(--transition); }
+.data-table button:hover { background: var(--primary-dark); }
+.data-table button:last-child { background: var(--danger); }
+.data-table button:last-child:hover { background: #dc2626; }
+.data-table select { padding: 0.5rem; border-radius: 6px; background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-color); }
+
+.form-section { background: var(--bg-card); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; border: 1px solid var(--border-color); }
+.form-section h3 { margin: 0 0 1rem 0; color: var(--text-primary); font-size: 1.1rem; }
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-primary); }
+.form-group input, .form-group textarea, .form-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 1rem;
+    transition: var(--transition);
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+.form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-muted); }
+.form-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.form-actions { text-align: center; margin-top: 1.5rem; }
+
+.checkbox-group { margin-bottom: 1rem; }
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+.checkbox-label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.module-block { background: var(--bg-card-hover); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; border: 1px solid var(--border-color); }
+.module-header { display: flex; gap: 0.75rem; margin-bottom: 1rem; align-items: center; }
+.module-header input {
+    flex: 1;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 500;
+}
+.module-header input::placeholder { color: var(--text-muted); }
+.module-header button {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.lessons-container { margin: 0.75rem 0; }
+.lesson-block { background: var(--bg-card); border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; border: 1px solid var(--border-color); }
+.lesson-header { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.lesson-header input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+    padding: 0.625rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+}
+.lesson-header input[type="text"]::placeholder { color: var(--text-muted); }
+.lesson-header input[type="number"] {
+    width: 70px;
+    padding: 0.625rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    text-align: center;
+}
+.lesson-header button {
+    padding: 0.625rem 0.875rem;
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    transition: var(--transition);
+}
+.lesson-header button:hover { background: var(--primary); color: white; }
+
+.btn-small {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    background: var(--secondary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    margin-top: 0.5rem;
+}
+.btn { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 500; transition: var(--transition); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary { background: var(--bg-card-hover); color: var(--text-primary); border: 1px solid var(--border-color); }
+.btn-secondary:hover { background: var(--bg-input); }
+
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; z-index: 1000; }
+.modal.active { display: flex; }
+.modal-content { background: var(--bg-card); border-radius: 16px; max-width: 750px; width: 90%; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border-color); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); }
+.modal-header h2 { color: var(--text-primary); font-size: 1.25rem; }
+.modal-close { background: none; border: none; font-size: 1.75rem; cursor: pointer; color: var(--text-secondary); transition: var(--transition); }
+.modal-close:hover { color: var(--danger); }
+.modal-body { padding: 1.5rem; }
+
+.quiz-editor h4 { margin: 1rem 0 0.75rem 0; color: var(--text-primary); }
+.question-block { background: var(--bg-card-hover); border-radius: 10px; padding: 1.25rem; margin-bottom: 0.75rem; border: 1px solid var(--border-color); }
+.question-block strong { color: var(--text-primary); }
+.question-block button { background: var(--danger); color: white; border: none; padding: 0.5rem 0.75rem; border-radius: 6px; cursor: pointer; }
+.answer-row { display: flex; gap: 0.75rem; margin-bottom: 0.5rem; align-items: center; }
+.answer-row input[type="radio"] { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
+.answer-row input[type="text"] {
+    flex: 1;
+    padding: 0.625rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+}
+.answer-row input[type="text"]::placeholder { color: var(--text-muted); }
+
+.content-editor-toolbar {
+    display: flex;
+    gap: 0.375rem;
+    padding: 0.75rem;
+    background: var(--bg-card-hover);
+    border-radius: 10px 10px 0 0;
+    border: 1px solid var(--border-color);
+    border-bottom: none;
+    flex-wrap: wrap;
+}
+.content-editor-toolbar button {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: var(--transition);
+}
+.content-editor-toolbar button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+.toolbar-separator { width: 1px; background: var(--border-color); margin: 0 0.375rem; }
+.visual-editor {
+    min-height: 280px;
+    padding: 1.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0 0 10px 10px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-size: 1rem;
+    line-height: 1.7;
+}
+.visual-editor:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+.visual-editor h2 { font-size: 1.35rem; margin: 0.75rem 0; color: var(--text-primary); }
+.visual-editor ul, .visual-editor ol { margin: 0.75rem 0; padding-left: 1.75rem; }
+.visual-editor pre { background: var(--bg-card-hover); padding: 0.75rem; border-radius: 6px; font-family: monospace; }
+.visual-editor a { color: var(--primary-light); }
+
+@media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+    .admin-page { padding: 1rem; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .lesson-header { flex-direction: column; align-items: stretch; }
+    .lesson-header input[type="text"] { min-width: auto; }
+}
+</style>
+{% endblock %}

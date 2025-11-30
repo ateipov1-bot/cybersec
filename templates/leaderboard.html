@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Рейтинг - CyberSec Academy{% endblock %}
+
+{% block content %}
+<div class="leaderboard-page">
+    <header class="page-header">
+        <h1>🏆 Рейтинг лучших</h1>
+        <p>Топ учеников по количеству очков опыта</p>
+    </header>
+
+    <div class="leaderboard-container">
+        <div class="leaderboard-podium" id="podium">
+            <!-- Top 3 will be rendered here -->
+        </div>
+
+        <div class="leaderboard-table-container">
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Место</th>
+                        <th>Пользователь</th>
+                        <th>Уровень</th>
+                        <th>XP</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <tr>
+                        <td colspan="4" class="loading">Загрузка рейтинга...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="your-rank" id="yourRank" style="display: none;">
+        <h3>Ваша позиция</h3>
+        <div class="rank-info" id="rankInfo"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    loadLeaderboard();
+});
+
+async function loadLeaderboard() {
+    try {
+        const response = await fetch('/api/users/leaderboard?limit=20');
+        if (response.ok) {
+            const users = await response.json();
+            renderLeaderboard(users);
+        }
+    } catch (error) {
+        console.error('Error loading leaderboard:', error);
+    }
+}
+
+function renderLeaderboard(users) {
+    // Podium (Top 3) - порядок: 2-е место слева, 1-е по центру, 3-е справа
+    const podiumOrder = [1, 0, 2]; // Индексы в массиве users для отображения: 2nd, 1st, 3rd
+    const positions = ['second', 'first', 'third'];
+    const medals = ['🥈', '🥇', '🥉'];
+
+    let podiumHtml = '';
+    podiumOrder.forEach((userIdx, displayIdx) => {
+        const user = users[userIdx];
+        if (!user) return;
+
+        podiumHtml += `
+            <div class="podium-item ${positions[displayIdx]}">
+                <div class="podium-avatar">${user.avatar_url || '👤'}</div>
+                <div class="podium-medal">${medals[userIdx]}</div>
+                <h3 class="podium-name">${user.username}</h3>
+                <div class="podium-stats">
+                    <span class="level">Ур. ${user.level}</span>
+                    <span class="xp">${user.xp_points} XP</span>
+                </div>
+                <div class="podium-stand"></div>
+            </div>
+        `;
+    });
+
+    document.getElementById('podium').innerHTML = podiumHtml;
+
+    // Table (All users)
+    const tableHtml = users.map(user => `
+        <tr class="${user.rank <= 3 ? 'top-three' : ''}">
+            <td class="rank">
+                ${getRankBadge(user.rank)}
+            </td>
+            <td class="user">
+                <span class="avatar">${user.avatar_url || '👤'}</span>
+                <span class="username">${user.username}</span>
+            </td>
+            <td class="level">
+                <span class="level-badge">Ур. ${user.level}</span>
+            </td>
+            <td class="xp">${user.xp_points.toLocaleString()} XP</td>
+        </tr>
+    `).join('');
+
+    document.getElementById('leaderboardBody').innerHTML = tableHtml;
+
+    // Check if current user is in leaderboard
+    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    if (currentUser.id) {
+        const userRank = users.findIndex(u => u.username === currentUser.username);
+        if (userRank >= 0) {
+            document.getElementById('yourRank').style.display = 'block';
+            document.getElementById('rankInfo').innerHTML = `
+                <span class="your-position">#${userRank + 1}</span>
+                <span class="your-xp">${users[userRank].xp_points} XP</span>
+            `;
+        }
+    }
+}
+
+function getRankBadge(rank) {
+    if (rank === 1) return '<span class="medal gold">🥇</span>';
+    if (rank === 2) return '<span class="medal silver">🥈</span>';
+    if (rank === 3) return '<span class="medal bronze">🥉</span>';
+    return `<span class="rank-number">${rank}</span>`;
+}
+</script>
+{% endblock %}

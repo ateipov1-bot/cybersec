@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}CyberSec Academy - Обучение кибербезопасности{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <h1 class="hero-title">Освойте <span class="highlight">кибербезопасность</span> через игру</h1>
+        <p class="hero-subtitle">Интерактивные курсы, практические задания и CTF-челленджи. Зарабатывайте очки, получайте достижения и соревнуйтесь с другими!</p>
+        <div class="hero-buttons">
+            <a href="/register" class="btn btn-primary btn-lg" id="heroStartBtn">Начать обучение</a>
+            <a href="/courses" class="btn btn-secondary btn-lg">Смотреть курсы</a>
+        </div>
+        <div class="hero-stats">
+            <div class="stat-item">
+                <span class="stat-number">10+</span>
+                <span class="stat-label">Курсов</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">50+</span>
+                <span class="stat-label">Заданий</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">100+</span>
+                <span class="stat-label">Учеников</span>
+            </div>
+        </div>
+    </div>
+    <div class="hero-image">
+        <div class="hero-graphic">
+            <div class="cyber-shield">🛡️</div>
+            <div class="floating-icons">
+                <span class="float-icon" style="--delay: 0s">🔐</span>
+                <span class="float-icon" style="--delay: 0.5s">💻</span>
+                <span class="float-icon" style="--delay: 1s">🔍</span>
+                <span class="float-icon" style="--delay: 1.5s">⚡</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="features">
+    <h2 class="section-title">Почему CyberSec Academy?</h2>
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">🎮</div>
+            <h3>Геймификация</h3>
+            <p>Зарабатывайте XP, повышайте уровень и получайте достижения за каждое выполненное задание</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🏆</div>
+            <h3>Соревнования</h3>
+            <p>Соревнуйтесь с другими учениками в глобальном рейтинге и еженедельных челленджах</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🔬</div>
+            <h3>Практика</h3>
+            <p>Реальные задачи по пентесту, криптографии, анализу уязвимостей и форензике</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📜</div>
+            <h3>Сертификаты</h3>
+            <p>Получайте сертификаты за завершённые курсы для подтверждения навыков</p>
+        </div>
+    </div>
+</section>
+
+<section class="categories">
+    <h2 class="section-title">Направления обучения</h2>
+    <div class="categories-grid">
+        <div class="category-card" data-category="network">
+            <div class="category-icon">🌐</div>
+            <h3>Сетевая безопасность</h3>
+            <p>Защита сетей, анализ трафика, файрволы</p>
+        </div>
+        <div class="category-card" data-category="web">
+            <div class="category-icon">🕸️</div>
+            <h3>Web Security</h3>
+            <p>XSS, SQL Injection, CSRF, OWASP Top 10</p>
+        </div>
+        <div class="category-card" data-category="crypto">
+            <div class="category-icon">🔐</div>
+            <h3>Криптография</h3>
+            <p>Шифрование, хеширование, PKI</p>
+        </div>
+        <div class="category-card" data-category="forensics">
+            <div class="category-icon">🔍</div>
+            <h3>Форензика</h3>
+            <p>Анализ инцидентов, восстановление данных</p>
+        </div>
+        <div class="category-card" data-category="malware">
+            <div class="category-icon">🦠</div>
+            <h3>Анализ малвари</h3>
+            <p>Реверс-инжиниринг, песочницы, IOC</p>
+        </div>
+        <div class="category-card" data-category="social">
+            <div class="category-icon">🎭</div>
+            <h3>Социальная инженерия</h3>
+            <p>Фишинг, претекстинг, защита</p>
+        </div>
+    </div>
+</section>
+
+<section class="cta">
+    <div class="cta-content">
+        <h2>Готовы начать?</h2>
+        <p>Присоединяйтесь к сообществу специалистов по кибербезопасности</p>
+        <a href="/register" class="btn btn-primary btn-lg" id="ctaRegisterBtn">Создать аккаунт бесплатно</a>
+    </div>
+</section>
+{% endblock %}

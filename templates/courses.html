@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Курсы - CyberSec Academy{% endblock %}
+
+{% block content %}
+<div class="courses-page">
+    <header class="page-header">
+        <h1>Каталог курсов</h1>
+        <p>Выберите направление и начните обучение</p>
+    </header>
+
+    <div class="courses-filters">
+        <div class="filter-group">
+            <label>Категория:</label>
+            <select id="categoryFilter">
+                <option value="">Все категории</option>
+                <option value="network">Сетевая безопасность</option>
+                <option value="web">Web Security</option>
+                <option value="crypto">Криптография</option>
+                <option value="forensics">Форензика</option>
+                <option value="malware">Анализ малвари</option>
+                <option value="social">Социальная инженерия</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Сложность:</label>
+            <select id="difficultyFilter">
+                <option value="">Любая</option>
+                <option value="beginner">Начальный</option>
+                <option value="intermediate">Средний</option>
+                <option value="advanced">Продвинутый</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="courses-grid" id="coursesGrid">
+        <p class="loading">Загрузка курсов...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    loadCourses();
+
+    document.getElementById('categoryFilter').addEventListener('change', loadCourses);
+    document.getElementById('difficultyFilter').addEventListener('change', loadCourses);
+});
+
+async function loadCourses() {
+    const category = document.getElementById('categoryFilter').value;
+    const difficulty = document.getElementById('difficultyFilter').value;
+
+    let url = '/api/courses/';
+    const params = new URLSearchParams();
+    if (category) params.append('category', category);
+    if (difficulty) params.append('difficulty', difficulty);
+    if (params.toString()) url += '?' + params.toString();
+
+    try {
+        const response = await fetch(url);
+        if (response.ok) {
+            const courses = await response.json();
+            renderCourses(courses);
+        }
+    } catch (error) {
+        console.error('Error loading courses:', error);
+        document.getElementById('coursesGrid').innerHTML = '<p class="error">Ошибка загрузки курсов</p>';
+    }
+}
+
+function renderCourses(courses) {
+    const container = document.getElementById('coursesGrid');
+
+    if (courses.length === 0) {
+        container.innerHTML = '<p class="empty-state">Курсы не найдены</p>';
+        return;
+    }
+
+    container.innerHTML = courses.map(course => `
+        <div class="course-card">
+            <div class="course-image">
+                ${getCategoryIcon(course.category)}
+            </div>
+            <div class="course-content">
+                <div class="course-tags">
+                    <span class="tag category">${getCategoryLabel(course.category)}</span>
+                    <span class="tag difficulty ${course.difficulty}">${getDifficultyLabel(course.difficulty)}</span>
+                </div>
+                <h3 class="course-title">${course.title}</h3>
+                <p class="course-description">${course.description || 'Описание скоро будет добавлено'}</p>
+                <div class="course-footer">
+                    <div class="course-meta">
+                        <span class="duration">⏱️ ${course.duration_hours} ч.</span>
+                        <span class="xp">⭐ ${course.xp_reward} XP</span>
+                    </div>
+                    <a href="/courses/${course.id}" class="btn btn-primary">Подробнее</a>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function getCategoryIcon(category) {
+    const icons = {
+        'network': '🌐',
+        'web': '🕸️',
+        'crypto': '🔐',
+        'forensics': '🔍',
+        'malware': '🦠',
+        'social': '🎭'
+    };
+    return icons[category] || '📚';
+}
+
+function getCategoryLabel(category) {
+    const labels = {
+        'network': 'Сети',
+        'web': 'Web',
+        'crypto': 'Крипто',
+        'forensics': 'Форензика',
+        'malware': 'Малварь',
+        'social': 'Соц. инженерия'
+    };
+    return labels[category] || category || 'Общее';
+}
+
+function getDifficultyLabel(difficulty) {
+    const labels = {
+        'beginner': 'Начальный',
+        'intermediate': 'Средний',
+        'advanced': 'Продвинутый'
+    };
+    return labels[difficulty] || difficulty || 'Любой';
+}
+</script>
+{% endblock %}

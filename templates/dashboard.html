@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет - CyberSec Academy{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <aside class="dashboard-sidebar">
+        <div class="user-card" id="userCard">
+            <div class="user-avatar">👤</div>
+            <h3 class="user-name" id="userName">Загрузка...</h3>
+            <p class="user-email" id="userEmail"></p>
+            <div class="user-level">
+                <span class="level-badge" id="userLevel">Ур. 1</span>
+                <span class="user-xp" id="userXp">0 XP</span>
+            </div>
+            <div class="xp-progress">
+                <div class="xp-bar" id="xpBar" style="width: 0%"></div>
+            </div>
+            <p class="xp-text" id="xpText">0 / 100 XP до следующего уровня</p>
+        </div>
+
+        <nav class="dashboard-nav">
+            <a href="#overview" class="nav-item active" data-section="overview">
+                <span>📊</span> Обзор
+            </a>
+            <a href="#courses" class="nav-item" data-section="courses">
+                <span>📚</span> Мои курсы
+            </a>
+            <a href="#achievements" class="nav-item" data-section="achievements">
+                <span>🏆</span> Достижения
+            </a>
+            <a href="#stats" class="nav-item" data-section="stats">
+                <span>📈</span> Статистика
+            </a>
+        </nav>
+    </aside>
+
+    <main class="dashboard-main">
+        <!-- Overview Section -->
+        <section class="dashboard-section active" id="overview">
+            <h2>Добро пожаловать!</h2>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statCourses">0</span>
+                        <span class="stat-label">Курсов в процессе</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statCompleted">0</span>
+                        <span class="stat-label">Завершено курсов</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statQuizzes">0</span>
+                        <span class="stat-label">Пройдено тестов</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🏅</div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statAchievements">0</span>
+                        <span class="stat-label">Достижений</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-row">
+                <div class="dashboard-card">
+                    <h3>📚 Продолжить обучение</h3>
+                    <div class="enrolled-courses" id="enrolledCourses">
+                        <p class="empty-state">Вы ещё не записались на курсы. <a href="/courses">Выбрать курс</a></p>
+                    </div>
+                </div>
+
+                <div class="dashboard-card">
+                    <h3>🏆 Последние достижения</h3>
+                    <div class="recent-achievements" id="recentAchievements">
+                        <p class="empty-state">Пока нет достижений. Пройдите первый тест!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>🔥 Рекомендуемые курсы</h3>
+                <div class="recommended-courses" id="recommendedCourses">
+                    <p class="loading">Загрузка...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- My Courses Section -->
+        <section class="dashboard-section" id="courses">
+            <h2>Мои курсы</h2>
+            <div class="my-courses-list" id="myCoursesList">
+                <p class="loading">Загрузка...</p>
+            </div>
+        </section>
+
+        <!-- Achievements Section -->
+        <section class="dashboard-section" id="achievements">
+            <h2>Достижения</h2>
+            <div class="achievements-grid" id="achievementsGrid">
+                <p class="loading">Загрузка...</p>
+            </div>
+        </section>
+
+        <!-- Stats Section -->
+        <section class="dashboard-section" id="stats">
+            <h2>Статистика</h2>
+            <div class="detailed-stats" id="detailedStats">
+                <p class="loading">Загрузка...</p>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+        window.location.href = '/login';
+        return;
+    }
+
+    // Load user data
+    await loadUserData();
+    await loadUserStats();
+    await loadEnrolledCourses();
+    await loadAchievements();
+    await loadRecommendedCourses();
+
+    // Section navigation
+    document.querySelectorAll('.dashboard-nav .nav-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const section = item.dataset.section;
+
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            item.classList.add('active');
+
+            document.querySelectorAll('.dashboard-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(section).classList.add('active');
+        });
+    });
+});
+
+async function loadUserData() {
+    try {
+        const response = await fetchWithAuth('/api/users/me');
+        if (response.ok) {
+            const user = await response.json();
+            document.getElementById('userName').textContent = user.full_name || user.username;
+            document.getElementById('userEmail').textContent = user.email;
+            document.getElementById('userLevel').textContent = `Ур. ${user.level}`;
+            document.getElementById('userXp').textContent = `${user.xp_points} XP`;
+            localStorage.setItem('user', JSON.stringify(user));
+        }
+    } catch (error) {
+        console.error('Error loading user data:', error);
+    }
+}
+
+async function loadUserStats() {
+    try {
+        const response = await fetchWithAuth('/api/users/me/stats');
+        if (response.ok) {
+            const stats = await response.json();
+            document.getElementById('statCourses').textContent = stats.courses_enrolled;
+            document.getElementById('statCompleted').textContent = stats.courses_completed;
+            document.getElementById('statQuizzes').textContent = stats.quizzes_passed;
+            document.getElementById('statAchievements').textContent = stats.achievements_count;
+
+            // Update XP bar
+            const currentXp = stats.xp_points;
+            const nextLevelXp = stats.xp_for_next_level;
+            const progress = Math.min((currentXp / nextLevelXp) * 100, 100);
+            document.getElementById('xpBar').style.width = `${progress}%`;
+            document.getElementById('xpText').textContent = `${currentXp} / ${nextLevelXp} XP до следующего уровня`;
+        }
+    } catch (error) {
+        console.error('Error loading stats:', error);
+    }
+}
+
+async function loadEnrolledCourses() {
+    try {
+        const response = await fetchWithAuth('/api/courses/enrolled/list');
+        if (response.ok) {
+            const courses = await response.json();
+            const container = document.getElementById('enrolledCourses');
+
+            if (courses.length === 0) {
+                container.innerHTML = '<p class="empty-state">Вы ещё не записались на курсы. <a href="/courses">Выбрать курс</a></p>';
+                return;
+            }
+
+            container.innerHTML = courses.slice(0, 3).map(course => `
+                <a href="/courses/${course.id}" class="course-progress-item">
+                    <div class="course-info">
+                        <h4>${course.title}</h4>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: ${course.progress}%"></div>
+                        </div>
+                        <span class="progress-text">${Math.round(course.progress)}% завершено</span>
+                    </div>
+                </a>
+            `).join('');
+
+            // Also update My Courses section
+            document.getElementById('myCoursesList').innerHTML = courses.map(course => `
+                <div class="course-card-horizontal">
+                    <div class="course-image">${getCategoryIcon(course.category)}</div>
+                    <div class="course-details">
+                        <h3>${course.title}</h3>
+                        <p>${course.description || ''}</p>
+                        <div class="course-meta">
+                            <span class="difficulty ${course.difficulty}">${getDifficultyLabel(course.difficulty)}</span>
+                            <span class="progress">${Math.round(course.progress)}% завершено</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: ${course.progress}%"></div>
+                        </div>
+                    </div>
+                    <a href="/courses/${course.id}" class="btn btn-primary">Продолжить</a>
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading courses:', error);
+    }
+}
+
+async function loadAchievements() {
+    try {
+        const response = await fetchWithAuth('/api/users/me/achievements');
+        if (response.ok) {
+            const achievements = await response.json();
+            const earned = achievements.filter(a => a.earned);
+
+            // Recent achievements
+            const recentContainer = document.getElementById('recentAchievements');
+            if (earned.length === 0) {
+                recentContainer.innerHTML = '<p class="empty-state">Пока нет достижений. Пройдите первый тест!</p>';
+            } else {
+                recentContainer.innerHTML = earned.slice(0, 3).map(a => `
+                    <div class="achievement-item">
+                        <span class="achievement-icon">${a.icon}</span>
+                        <div class="achievement-info">
+                            <h4>${a.name}</h4>
+                            <p>${a.description}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // All achievements
+            document.getElementById('achievementsGrid').innerHTML = achievements.map(a => `
+                <div class="achievement-card ${a.earned ? 'earned' : 'locked'}">
+                    <div class="achievement-icon">${a.icon}</div>
+                    <h4>${a.name}</h4>
+                    <p>${a.description}</p>
+                    <span class="achievement-xp">+${a.xp_reward} XP</span>
+                    ${a.earned ? '<span class="earned-badge">✓ Получено</span>' : '<span class="locked-badge">🔒</span>'}
+                </div>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading achievements:', error);
+    }
+}
+
+async function loadRecommendedCourses() {
+    try {
+        const response = await fetch('/api/courses/');
+        if (response.ok) {
+            const courses = await response.json();
+            const container = document.getElementById('recommendedCourses');
+
+            container.innerHTML = `
+                <div class="courses-scroll">
+                    ${courses.slice(0, 4).map(course => `
+                        <a href="/courses/${course.id}" class="course-card-mini">
+                            <div class="course-icon">${getCategoryIcon(course.category)}</div>
+                            <h4>${course.title}</h4>
+                            <span class="difficulty ${course.difficulty}">${getDifficultyLabel(course.difficulty)}</span>
+                            <span class="xp-reward">+${course.xp_reward} XP</span>
+                        </a>
+                    `).join('')}
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('Error loading recommended courses:', error);
+    }
+}
+
+function getCategoryIcon(category) {
+    const icons = {
+        'network': '🌐',
+        'web': '🕸️',
+        'crypto': '🔐',
+        'forensics': '🔍',
+        'malware': '🦠',
+        'social': '🎭'
+    };
+    return icons[category] || '📚';
+}
+
+function getDifficultyLabel(difficulty) {
+    const labels = {
+        'beginner': 'Начальный',
+        'intermediate': 'Средний',
+        'advanced': 'Продвинутый'
+    };
+    return labels[difficulty] || difficulty;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+
+{% block title %}Курс - CyberSec Academy{% endblock %}
+
+{% block content %}
+<div class="course-detail-page">
+    <div class="course-header" id="courseHeader">
+        <p class="loading">Загрузка курса...</p>
+    </div>
+
+    <div class="course-body">
+        <div class="course-content" id="courseContent">
+            <!-- Modules and lessons will be loaded here -->
+        </div>
+
+        <aside class="course-sidebar" id="courseSidebar">
+            <!-- Course info sidebar -->
+        </aside>
+    </div>
+</div>
+
+<!-- Quiz Modal -->
+<div class="modal" id="quizModal">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h2 id="quizTitle">Тест</h2>
+            <button class="modal-close" onclick="closeQuizModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="quizBody">
+            <!-- Quiz content -->
+        </div>
+    </div>
+</div>
+
+<!-- Lesson Modal -->
+<div class="modal" id="lessonModal">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h2 id="lessonTitle">Урок</h2>
+            <button class="modal-close" onclick="closeLessonModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="lessonBody">
+            <!-- Lesson content -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const courseId = window.location.pathname.split('/').pop();
+let courseData = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadCourse();
+});
+
+async function loadCourse() {
+    try {
+        const token = localStorage.getItem('token');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+        const response = await fetch(`/api/courses/${courseId}`, { headers });
+        if (response.ok) {
+            courseData = await response.json();
+            renderCourse();
+        } else {
+            document.getElementById('courseHeader').innerHTML = '<p class="error">Курс не найден</p>';
+        }
+    } catch (error) {
+        console.error('Error loading course:', error);
+    }
+}
+
+function renderCourse() {
+    // Header
+    document.getElementById('courseHeader').innerHTML = `
+        <div class="course-header-content">
+            <div class="course-header-info">
+                <div class="course-tags">
+                    <span class="tag category">${getCategoryLabel(courseData.category)}</span>
+                    <span class="tag difficulty ${courseData.difficulty}">${getDifficultyLabel(courseData.difficulty)}</span>
+                </div>
+                <h1>${courseData.title}</h1>
+                <p class="course-description">${courseData.description || ''}</p>
+                <div class="course-meta-row">
+                    <span>⏱️ ${courseData.duration_hours} часов</span>
+                    <span>📚 ${courseData.modules.length} модулей</span>
+                    <span>⭐ ${courseData.xp_reward} XP</span>
+                </div>
+            </div>
+            <div class="course-header-action">
+                ${courseData.is_enrolled
+                    ? `<div class="enrolled-status">
+                         <span class="enrolled-badge">✓ Вы записаны</span>
+                         <div class="progress-info">
+                           <div class="progress-bar-container">
+                             <div class="progress-bar" style="width: ${courseData.progress}%"></div>
+                           </div>
+                           <span>${Math.round(courseData.progress)}% завершено</span>
+                         </div>
+                       </div>`
+                    : `<button class="btn btn-primary btn-lg" onclick="enrollCourse()">Записаться на курс</button>`
+                }
+            </div>
+        </div>
+    `;
+
+    // Modules and lessons
+    let modulesHtml = '';
+    courseData.modules.forEach((module, idx) => {
+        modulesHtml += `
+            <div class="module-card">
+                <div class="module-header" onclick="toggleModule(${module.id})">
+                    <div class="module-info">
+                        <span class="module-number">Модуль ${idx + 1}</span>
+                        <h3>${module.title}</h3>
+                        <p>${module.description || ''}</p>
+                    </div>
+                    <span class="module-toggle">▼</span>
+                </div>
+                <div class="module-lessons" id="module-${module.id}">
+                    ${module.lessons.map(lesson => `
+                        <div class="lesson-item ${courseData.is_enrolled ? 'clickable' : 'locked'}"
+                             ${courseData.is_enrolled ? `onclick="openLesson(${lesson.id})"` : ''}>
+                            <span class="lesson-icon">${getLessonIcon(lesson.lesson_type)}</span>
+                            <div class="lesson-info">
+                                <h4>${lesson.title}</h4>
+                                <span class="lesson-meta">
+                                    ${lesson.has_quiz ? '📝 Тест · +' + (lesson.quiz_xp || 50) + ' XP' : (lesson.lesson_type === 'video' ? '🎥 Видео' : '📖 Текст')}
+                                </span>
+                            </div>
+                            ${!courseData.is_enrolled ? '<span class="lock-icon">🔒</span>' : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    });
+
+    document.getElementById('courseContent').innerHTML = `
+        <h2>Содержание курса</h2>
+        <div class="modules-list">${modulesHtml}</div>
+    `;
+
+    // Sidebar
+    document.getElementById('courseSidebar').innerHTML = `
+        <div class="sidebar-card">
+            <h3>О курсе</h3>
+            <ul class="course-features">
+                <li>📚 ${countLessons()} уроков</li>
+                <li>📝 ${countQuizzes()} тестов</li>
+                <li>⭐ ${courseData.xp_reward} XP за завершение</li>
+                <li>📜 Сертификат</li>
+            </ul>
+        </div>
+        <div class="sidebar-card">
+            <h3>Требования</h3>
+            <ul>
+                <li>Базовые знания компьютера</li>
+                <li>Желание учиться</li>
+            </ul>
+        </div>
+    `;
+}
+
+function toggleModule(moduleId) {
+    const lessons = document.getElementById(`module-${moduleId}`);
+    lessons.classList.toggle('expanded');
+}
+
+async function enrollCourse() {
+    const token = localStorage.getItem('token');
+    if (!token) {
+        showToast('Войдите в аккаунт для записи на курс', 'error');
+        setTimeout(() => window.location.href = '/login', 1000);
+        return;
+    }
+
+    try {
+        const response = await fetchWithAuth(`/api/courses/${courseId}/enroll`, {
+            method: 'POST'
+        });
+
+        if (response.ok) {
+            showToast('Вы записаны на курс!', 'success');
+            loadCourse();
+        } else if (response.status === 401) {
+            // Token expired or invalid
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            showToast('Сессия истекла. Войдите снова.', 'error');
+            setTimeout(() => window.location.href = '/login', 1000);
+        } else {
+            const data = await response.json();
+            showToast(data.detail || 'Ошибка записи', 'error');
+        }
+    } catch (error) {
+        showToast('Ошибка соединения', 'error');
+    }
+}
+
+async function openLesson(lessonId) {
+    try {
+        const response = await fetchWithAuth(`/api/courses/${courseId}/lessons/${lessonId}`);
+        if (response.ok) {
+            const lesson = await response.json();
+            document.getElementById('lessonTitle').textContent = lesson.title;
+
+            let content = `<div class="lesson-content">${lesson.content || '<p>Содержимое урока</p>'}</div>`;
+
+            if (lesson.has_quiz) {
+                content += `
+                    <div class="lesson-quiz-prompt">
+                        <p>После изучения материала пройдите тест:</p>
+                        <button class="btn btn-primary" onclick="closeLessonModal(); openQuiz(${lesson.quiz_id})">
+                            Начать тест
+                        </button>
+                    </div>
+                `;
+            }
+
+            document.getElementById('lessonBody').innerHTML = content;
+            document.getElementById('lessonModal').classList.add('active');
+        }
+    } catch (error) {
+        showToast('Ошибка загрузки урока', 'error');
+    }
+}
+
+function closeLessonModal() {
+    document.getElementById('lessonModal').classList.remove('active');
+}
+
+async function openQuiz(quizId) {
+    try {
+        const response = await fetchWithAuth(`/api/quizzes/${quizId}`);
+        if (response.ok) {
+            const quiz = await response.json();
+            renderQuiz(quiz);
+            document.getElementById('quizModal').classList.add('active');
+        }
+    } catch (error) {
+        showToast('Ошибка загрузки теста', 'error');
+    }
+}
+
+function renderQuiz(quiz) {
+    document.getElementById('quizTitle').textContent = quiz.title;
+
+    let questionsHtml = quiz.questions.map((q, idx) => `
+        <div class="quiz-question" data-question-id="${q.id}">
+            <h4>Вопрос ${idx + 1}: ${q.text}</h4>
+            <div class="quiz-answers">
+                ${q.answers.map(a => `
+                    <label class="quiz-answer">
+                        <input type="radio" name="q_${q.id}" value="${a.id}">
+                        <span>${a.text}</span>
+                    </label>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('quizBody').innerHTML = `
+        <div class="quiz-info">
+            <p>${quiz.description || ''}</p>
+            <p>⏱️ Время: ${quiz.time_limit_minutes} мин · ✓ Проходной балл: ${quiz.passing_score}% · ⭐ ${quiz.xp_reward} XP</p>
+        </div>
+        <form id="quizForm" onsubmit="submitQuiz(event, ${quiz.id})">
+            ${questionsHtml}
+            <button type="submit" class="btn btn-primary btn-lg">Завершить тест</button>
+        </form>
+    `;
+}
+
+async function submitQuiz(event, quizId) {
+    event.preventDefault();
+
+    const form = event.target;
+    const answers = [];
+
+    form.querySelectorAll('.quiz-question').forEach(q => {
+        const questionId = q.dataset.questionId;
+        const selected = q.querySelector(`input[name="q_${questionId}"]:checked`);
+        if (selected) {
+            answers.push({
+                question_id: parseInt(questionId),
+                answer_id: parseInt(selected.value)
+            });
+        }
+    });
+
+    try {
+        const response = await fetchWithAuth(`/api/quizzes/${quizId}/submit`, {
+            method: 'POST',
+            body: JSON.stringify({ answers })
+        });
+
+        if (response.ok) {
+            const result = await response.json();
+            showQuizResult(result);
+        } else if (response.status === 429) {
+            const data = await response.json();
+            showToast(data.detail || 'Лимит попыток исчерпан', 'error');
+            closeQuizModal();
+        } else {
+            const data = await response.json();
+            showToast(data.detail || 'Ошибка отправки', 'error');
+        }
+    } catch (error) {
+        showToast('Ошибка отправки', 'error');
+    }
+}
+
+function showQuizResult(result) {
+    let achievementsHtml = '';
+    if (result.new_achievements && result.new_achievements.length > 0) {
+        achievementsHtml = `
+            <div class="new-achievements">
+                <h4>🎉 Новые достижения!</h4>
+                ${result.new_achievements.map(a => `
+                    <div class="achievement-earned">
+                        <span class="icon">${a.icon}</span>
+                        <span class="name">${a.name}</span>
+                        <span class="xp">+${a.xp_reward} XP</span>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    let scoreInfoHtml = '';
+    if (result.score_improved) {
+        scoreInfoHtml = `<p class="score-improved">📈 Новый рекорд!</p>`;
+    } else if (result.best_score) {
+        scoreInfoHtml = `<p>Лучший результат: ${result.best_score}%</p>`;
+    }
+
+    let attemptsHtml = '';
+    if (result.remaining_attempts_today !== undefined) {
+        attemptsHtml = `<p class="attempts-info">Осталось попыток сегодня: ${result.remaining_attempts_today}</p>`;
+    }
+
+    document.getElementById('quizBody').innerHTML = `
+        <div class="quiz-result ${result.passed ? 'passed' : 'failed'}">
+            <div class="result-icon">${result.passed ? '🎉' : '😔'}</div>
+            <h3>${result.passed ? 'Поздравляем!' : 'Попробуйте ещё раз'}</h3>
+            <div class="result-score">
+                <span class="score">${Math.round(result.score)}%</span>
+                <span class="label">Ваш результат</span>
+            </div>
+            ${scoreInfoHtml}
+            <p>Проходной балл: ${result.passing_score}%</p>
+            <div class="xp-earned">
+                <span>+${result.xp_earned} XP</span>
+                <span>Всего: ${result.total_xp} XP (Уровень ${result.new_level})</span>
+            </div>
+            ${attemptsHtml}
+            ${achievementsHtml}
+            <div class="result-details">
+                <h4>Разбор ответов:</h4>
+                ${result.results.map(r => `
+                    <div class="answer-review ${r.is_correct ? 'correct' : 'incorrect'}">
+                        <p><strong>${r.question_text}</strong></p>
+                        <p>${r.is_correct ? '✓' : '✗'} ${r.correct_answer_text}</p>
+                        ${r.explanation ? `<p class="explanation">${r.explanation}</p>` : ''}
+                    </div>
+                `).join('')}
+            </div>
+            <button class="btn btn-primary" onclick="closeQuizModal()">Закрыть</button>
+        </div>
+    `;
+}
+
+function closeQuizModal() {
+    document.getElementById('quizModal').classList.remove('active');
+}
+
+function countLessons() {
+    return courseData.modules.reduce((sum, m) => sum + m.lessons.length, 0);
+}
+
+function countQuizzes() {
+    return courseData.modules.reduce((sum, m) =>
+        sum + m.lessons.filter(l => l.has_quiz).length, 0);
+}
+
+function getLessonIcon(type) {
+    const icons = { 'video': '🎥', 'text': '📖', 'quiz': '📝' };
+    return icons[type] || '📄';
+}
+
+function getCategoryLabel(category) {
+    const labels = {
+        'network': 'Сети', 'web': 'Web', 'crypto': 'Крипто',
+        'forensics': 'Форензика', 'malware': 'Малварь', 'social': 'Соц. инженерия'
+    };
+    return labels[category] || category || 'Общее';
+}
+
+function getDifficultyLabel(difficulty) {
+    const labels = { 'beginner': 'Начальный', 'intermediate': 'Средний', 'advanced': 'Продвинутый' };
+    return labels[difficulty] || difficulty || 'Любой';
+}
+</script>
+{% endblock %}
