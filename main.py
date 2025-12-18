@@ -1,24 +1,22 @@
-"""
-CyberSec Academy - Геймификационная платформа для обучения кибербезопасности
-"""
-from fastapi import FastAPI, Request, Depends
+"""CyberSec Academy - learn cyber security essentials interactively."""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse
-from sqlalchemy.orm import Session
 
-from database import engine, Base, get_db
-from routers import users, courses, quizzes, admin
+from database import Base, engine
+from routers import admin, courses, quizzes, users
 from seed_data import seed_database
 
-# Create tables
+# Create tables on startup
 Base.metadata.create_all(bind=engine)
 
 # Initialize FastAPI app
 app = FastAPI(
     title="CyberSec Academy",
-    description="Геймификационная платформа для обучения кибербезопасности",
-    version="1.0.0"
+    description="Cyber security learning portal with courses, quizzes, and an admin panel.",
+    version="1.0.0",
 )
 
 # Mount static files
@@ -35,6 +33,7 @@ app.include_router(admin.router)
 
 
 # ========== HTML Pages ==========
+
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
@@ -78,17 +77,19 @@ async def admin_page(request: Request):
 
 # ========== Startup Event ==========
 
+
 @app.on_event("startup")
 async def startup_event():
-    """Initialize database with seed data on startup"""
-    print("🚀 Запуск CyberSec Academy...")
+    """Initialize database with seed data on startup."""
+    print("Starting CyberSec Academy...")
     seed_database()
-    print("✅ Сервер запущен!")
-    print("🌐 Откройте http://localhost:8000 в браузере")
+    print("Database seeded.")
+    print("App running at http://localhost:8000")
 
 
 # ========== Run Server ==========
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

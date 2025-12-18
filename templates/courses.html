@@ -33,6 +33,95 @@
         </div>
     </div>
 
+    <section class="course-overview">
+        <div class="overview-card">
+            <div class="chip chip-green">Старт</div>
+            <h3>С чего начать</h3>
+            <p>Двигаемся от теории к практике: сначала сетевые основы и угрозы, затем веб-атаки и криптография.</p>
+            <ul class="overview-list">
+                <li><span>🛡️</span>Основы кибербезопасности: угрозы, модели угроз, базовые политики</li>
+                <li><span>🌐</span>Сетевые основы: TCP/IP, VPN, IDS/IPS, безопасная конфигурация</li>
+                <li><span>🕸️</span>Web Security: OWASP Top 10, XSS, SQLi, CSRF</li>
+                <li><span>🔑</span>Криптография: симметричное/асимметричное шифрование, хеширование</li>
+            </ul>
+        </div>
+        <div class="overview-card">
+            <div class="chip chip-blue">Практика</div>
+            <h3>Что отрабатывать</h3>
+            <p>К каждому модулю добавлены чек-листы и примеры, чтобы быстрее перейти к лабораторным.</p>
+            <ul class="overview-list">
+                <li><span>📋</span>Чек-листы настройки рабочих станций и сети</li>
+                <li><span>📊</span>Конспекты по анализу логов и реагированию на инциденты</li>
+                <li><span>🧩</span>Разбор уязвимостей с примерами запросов и полезных хедеров</li>
+                <li><span>🧠</span>Наборы контрольных вопросов для самопроверки перед квизами</li>
+            </ul>
+        </div>
+        <div class="overview-card">
+            <div class="chip chip-orange">Результат</div>
+            <h3>Какие навыки получите</h3>
+            <p>Фокус на практичных знаниях, которые пригодятся на стажировке или первом pentest/blue team проекте.</p>
+            <ul class="overview-list">
+                <li><span>🔍</span>Сбор и анализ доказательств инцидента (форензика на базовом уровне)</li>
+                <li><span>🗺️</span>Построение цепочки атаки и выбор мер защиты</li>
+                <li><span>🔐</span>Понимание криптографических примитивов и их ограничений</li>
+                <li><span>📑</span>Уверенная работа с чек-листами OWASP/OSINT и внутренними гайдлайнами</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="theory-section">
+        <div class="theory-header">
+            <div>
+                <p class="eyebrow">Теоретические материалы</p>
+                <h2>Конспекты и краткие шпаргалки</h2>
+                <p class="muted">Собрали готовые материалы под каждый раздел, чтобы меньше тратить время на поиск базовой теории.</p>
+            </div>
+            <div class="pill-group">
+                <span class="pill">PDF-конспекты</span>
+                <span class="pill">Чек-листы</span>
+                <span class="pill">Разбор типовых атак</span>
+            </div>
+        </div>
+        <div class="theory-grid">
+            <div class="theory-card">
+                <div class="chip chip-blue">База</div>
+                <h3>Фундамент для новичков</h3>
+                <ul>
+                    <li>Модель CIA, типы угроз и жизненный цикл атаки (Kill Chain, MITRE ATT&CK)</li>
+                    <li>Базовые сетевые протоколы, роль DNS/HTTPS, зачем нужны TLS и HSTS</li>
+                    <li>Практикум по безопасным паролям и двухфакторной аутентификации</li>
+                </ul>
+            </div>
+            <div class="theory-card">
+                <div class="chip chip-green">Web</div>
+                <h3>Веб-безопасность</h3>
+                <ul>
+                    <li>OWASP Top 10 с примерами полезных нагрузок и сигнатур в логах</li>
+                    <li>Шпаргалки по XSS/SQLi/CSRF, примерные пайплайны для поиска</li>
+                    <li>Чек-лист безопасной конфигурации: заголовки, cookies, rate-limit</li>
+                </ul>
+            </div>
+            <div class="theory-card">
+                <div class="chip chip-orange">Крипто</div>
+                <h3>Криптография и хранение данных</h3>
+                <ul>
+                    <li>Симметричное vs асимметричное шифрование, типичные схемы обмена ключами</li>
+                    <li>Когда использовать bcrypt/Argon2, как хранить соли и политики ротации</li>
+                    <li>Мини-гайды по TLS: версии, наборы шифров, pinning и HSTS</li>
+                </ul>
+            </div>
+            <div class="theory-card">
+                <div class="chip chip-purple">Blue team</div>
+                <h3>Анализ инцидентов</h3>
+                <ul>
+                    <li>Сбор артефактов: event logs, сетевые дампы, базовые IoC</li>
+                    <li>Краткие плейбуки реагирования: фишинг, подозрительный трафик, ransomware</li>
+                    <li>Как оформлять отчёт: структура, метрики и рекомендации по смягчению</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
     <div class="courses-grid" id="coursesGrid">
         <p class="loading">Загрузка курсов...</p>
     </div>

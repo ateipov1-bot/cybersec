@@ -207,7 +207,44 @@ async function openLesson(lessonId) {
             const lesson = await response.json();
             document.getElementById('lessonTitle').textContent = lesson.title;
 
-            let content = `<div class="lesson-content">${lesson.content || '<p>Содержимое урока</p>'}</div>`;
+            const readingTime = estimateReadingTime(lesson.content);
+            const typeInfo = getLessonTypeLabel(lesson.lesson_type);
+
+            let content = `
+                <div class="lesson-head">
+                    <div>
+                        <p class="eyebrow">Урок</p>
+                        <h3>${lesson.title}</h3>
+                        <div class="lesson-meta">
+                            <span class="meta-chip">${getLessonIcon(lesson.lesson_type)} ${typeInfo}</span>
+                            <span class="meta-chip">⏱️ ${readingTime} мин чтения</span>
+                            <span class="meta-chip">⭐ ${lesson.xp_reward} XP</span>
+                            ${lesson.has_quiz ? `<span class="meta-chip meta-chip-accent">🧭 Тест в конце</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+                <div class="lesson-body-grid">
+                    <div class="lesson-content rich-content">${lesson.content || '<p>Содержимое урока</p>'}</div>
+                    <aside class="lesson-aside">
+                        <div class="info-card">
+                            <p class="eyebrow">Чек-лист перед тестом</p>
+                            <ul>
+                                <li>Пойми определения и ключевые термины урока</li>
+                                <li>Разбери примеры атак/защиты и зафиксируй паттерны</li>
+                                <li>Отметь 2-3 практических действия, которые применишь</li>
+                            </ul>
+                        </div>
+                        <div class="info-card muted-card">
+                            <p class="eyebrow">Обрати внимание</p>
+                            <ul>
+                                <li>Какие инциденты можно предотвратить, применив знания урока</li>
+                                <li>Что будет сигналом (лог, событие, аномалия), что проблема возникла</li>
+                                <li>Какие метрики/хедеры/артефакты подтвердят выводы</li>
+                            </ul>
+                        </div>
+                    </aside>
+                </div>
+            `;
 
             if (lesson.has_quiz) {
                 content += `
@@ -226,6 +263,18 @@ async function openLesson(lessonId) {
     } catch (error) {
         showToast('Ошибка загрузки урока', 'error');
     }
+}
+
+function estimateReadingTime(htmlContent) {
+    if (!htmlContent) return 3;
+    const text = htmlContent.replace(/<[^>]*>/g, ' ');
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(2, Math.ceil(words / 180)); // ~180 слов в минуту
+}
+
+function getLessonTypeLabel(type) {
+    const labels = { video: 'Видео', text: 'Текстовый урок', quiz: 'Квиз' };
+    return labels[type] || 'Материал';
 }
 
 function closeLessonModal() {
